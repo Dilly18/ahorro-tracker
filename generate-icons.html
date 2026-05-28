@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Generar íconos</title>
+  <style>
+    body { font-family: system-ui; padding: 24px; background: #f0fdf4; }
+    button { padding: 10px 20px; margin: 8px; background: #22c55e; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    canvas { display: block; margin: 12px 0; border-radius: 8px; }
+    p { color: #555; }
+  </style>
+</head>
+<body>
+  <h2>Generador de íconos — Ahorro $10K</h2>
+  <p>Haz clic en cada botón para descargar el ícono correspondiente. Guárdalos en la carpeta <code>icons/</code>.</p>
+
+  <canvas id="c192" width="192" height="192"></canvas>
+  <button onclick="download('c192','icon-192.png')">Descargar icon-192.png</button>
+
+  <canvas id="c512" width="512" height="512"></canvas>
+  <button onclick="download('c512','icon-512.png')">Descargar icon-512.png</button>
+
+  <script>
+    function drawIcon(canvas) {
+      const s = canvas.width;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo verde
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(0, 0, s, s);
+
+      // Signo de pesos centrado
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${s * 0.55}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', s / 2, s / 2 + s * 0.03);
+
+      // Barra de progreso decorativa en la parte inferior
+      const barH = s * 0.06;
+      const barY = s * 0.82;
+      const barPad = s * 0.12;
+      const barW = s - barPad * 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath();
+      ctx.roundRect(barPad, barY, barW, barH, barH / 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.roundRect(barPad, barY, barW * 0.65, barH, barH / 2);
+      ctx.fill();
+    }
+
+    function download(id, name) {
+      const canvas = document.getElementById(id);
+      const a = document.createElement('a');
+      a.download = name;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    drawIcon(document.getElementById('c192'));
+    drawIcon(document.getElementById('c512'));
+  </script>
+</body>
+</html>

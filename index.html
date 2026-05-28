@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#22c55e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ahorro 10K">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>Ahorro $10K</title>
+  <style>
+    :root {
+      --color-primary:    #22c55e;
+      --color-bg:         #ffffff;
+      --color-surface:    #f8fafc;
+      --color-border:     #e2e8f0;
+      --color-text:       #0f172a;
+      --color-text-muted: #64748b;
+      --color-success-bg: #f0fdf4;
+      --color-success:    #15803d;
+      --color-warning-bg: #fffbeb;
+      --color-warning:    #92400e;
+      --color-danger-bg:  #fef2f2;
+      --color-danger:     #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg:         #0f172a;
+        --color-surface:    #1e293b;
+        --color-border:     #334155;
+        --color-text:       #f1f5f9;
+        --color-text-muted: #94a3b8;
+        --color-success-bg: #052e16;
+        --color-warning-bg: #1c1307;
+        --color-danger-bg:  #1c0606;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--color-bg); color: var(--color-text); min-height: 100vh; }
+    .app { max-width: 480px; margin: 0 auto; padding: 0 16px 80px; }
+
+    .panel { display: none; padding-top: 20px; }
+    .panel.active { display: block; }
+
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
+      background: var(--color-bg); border-top: 1px solid var(--color-border);
+      display: flex; justify-content: space-around; align-items: center; z-index: 100;
+    }
+    .tab-bar > * { max-width: 480px; width: 100%; display: flex; justify-content: space-around; }
+    .tab-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      background: none; border: none; color: var(--color-text-muted); font-size: 10px;
+      font-family: inherit; cursor: pointer; padding: 6px 12px; border-radius: 8px; transition: color 0.15s;
+    }
+    .tab-btn.active { color: var(--color-primary); }
+    .tab-btn span.icon { font-size: 20px; line-height: 1; }
+
+    #toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      max-width: 280px; white-space: nowrap; padding: 10px 18px; border-radius: 24px;
+      font-size: 14px; font-weight: 500; z-index: 999; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.success { background: var(--color-success); color: #fff; }
+    #toast.error   { background: var(--color-danger);  color: #fff; }
+
+    .label { font-size: 12px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .big-number { font-size: 38px; font-weight: 600; line-height: 1.1; color: var(--color-text); }
+    .section-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; color: var(--color-text); }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; }
+    .badge-gray     { background: var(--color-surface); color: var(--color-text-muted); }
+    .badge-green    { background: var(--color-success-bg); color: var(--color-success); }
+    .badge-yellow   { background: var(--color-warning-bg); color: var(--color-warning); }
+    .badge-darkgreen { background: #14532d; color: #bbf7d0; }
+    .badge-rec  { background: var(--color-success-bg); color: var(--color-success); }
+    .badge-flex { background: #eff6ff; color: #1d4ed8; }
+    .badge-sim  { background: #fff7ed; color: #c2410c; }
+    .badge-rand { background: #f5f3ff; color: #7c3aed; }
+    @media (prefers-color-scheme: dark) {
+      .badge-flex { background: #172554; color: #93c5fd; }
+      .badge-sim  { background: #1c0a00; color: #fb923c; }
+      .badge-rand { background: #2e1065; color: #c4b5fd; }
+    }
+
+    .summary { text-align: center; padding: 20px 0 12px; }
+    .summary .sub { font-size: 13px; color: var(--color-text-muted); margin-top: 2px; }
+
+    .progress-wrap { margin: 16px 0; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--color-text-muted); margin-bottom: 6px; }
+    .progress-pct { text-align: center; font-size: 13px; font-weight: 500; margin-bottom: 4px; color: var(--color-primary); }
+    .progress-bar  { height: 8px; background: var(--color-surface); border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--color-primary); border-radius: 4px; transition: width 0.6s ease; }
+
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+    .metric-card { background: var(--color-surface); border-radius: 12px; padding: 12px 14px; }
+    .metric-card .val { font-size: 20px; font-weight: 600; margin: 2px 0; }
+    .metric-card .sub { font-size: 11px; color: var(--color-text-muted); }
+    .metric-card .sub.danger  { color: var(--color-danger); }
+    .metric-card .sub.success { color: var(--color-success); }
+
+    .chart-section { margin: 16px 0; }
+    .chart-legend { display: flex; gap: 16px; margin-bottom: 8px; }
+    .chart-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-muted); }
+    .legend-dot { width: 12px; height: 3px; border-radius: 2px; }
+    .legend-dot.green { background: var(--color-primary); }
+    .legend-dot.gray  { background: #94a3b8; }
+    .chart-wrapper { position: relative; height: 200px; width: 100%; }
+
+    .projection-card { background: var(--color-surface); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
+    .projection-card .proj-main { font-size: 16px; font-weight: 600; margin: 4px 0; }
+    .projection-card .proj-note { font-size: 12px; color: var(--color-text-muted); }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--color-text-muted); }
+    .form-group input {
+      width: 100%; padding: 12px 14px; border: 1.5px solid var(--color-border); border-radius: 10px;
+      background: var(--color-bg); color: var(--color-text); font-family: inherit; font-size: 15px;
+      outline: none; transition: border-color 0.15s;
+    }
+    .form-group input:focus { border-color: var(--color-primary); }
+    .amount-input { font-size: 30px !important; font-weight: 600 !important; text-align: center; }
+    .btn-primary {
+      width: 100%; padding: 14px; background: var(--color-primary); color: #fff; border: none;
+      border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn-primary:active { opacity: 0.85; }
+    .hint-card { background: var(--color-surface); border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-size: 13px; color: var(--color-text-muted); }
+    .hint-card strong { color: var(--color-text); }
+
+    .history-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+    .history-header .h-count { font-size: 13px; color: var(--color-text-muted); }
+    .history-header .h-total { font-size: 15px; font-weight: 600; }
+    .history-list { list-style: none; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+    .history-item:last-child { border-bottom: none; }
+    .history-item .left { flex: 1; }
+    .history-item .amount-big { font-size: 18px; font-weight: 600; }
+    .history-item .date-note { font-size: 12px; color: var(--color-text-muted); margin-top: 2px; }
+    .btn-delete { background: none; border: none; cursor: pointer; color: var(--color-text-muted); font-size: 18px; padding: 6px; border-radius: 6px; transition: color 0.15s; }
+    .btn-delete:hover { color: var(--color-danger); }
+    .empty-state { text-align: center; padding: 48px 0; color: var(--color-text-muted); font-size: 14px; }
+    .btn-danger {
+      width: 100%; padding: 12px; background: var(--color-danger-bg); color: var(--color-danger);
+      border: 1px solid var(--color-danger); border-radius: 10px; font-family: inherit; font-size: 14px;
+      font-weight: 500; cursor: pointer; margin-top: 20px; transition: background 0.15s;
+    }
+    .btn-danger:active { background: #fee2e2; }
+
+    /* ── Strategies ── */
+    .period-banner {
+      background: var(--color-surface); border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 14px; border-left: 3px solid var(--color-primary);
+    }
+    .period-banner .p-label { font-size: 11px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .period-banner .p-name { font-size: 15px; font-weight: 600; margin: 3px 0 2px; }
+    .period-banner .p-next { font-size: 12px; color: var(--color-text-muted); }
+
+    .strategy-card {
+      background: var(--color-surface); border-radius: 14px; padding: 16px;
+      margin-bottom: 12px; border: 2px solid transparent; transition: border-color 0.2s;
+    }
+    .strategy-card.active-strategy { border-color: var(--color-primary); }
+    .strategy-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .strategy-title { font-size: 16px; font-weight: 600; }
+    .strategy-stat { display: flex; justify-content: space-between; font-size: 14px; margin: 4px 0; }
+    .strategy-stat .s-label { color: var(--color-text-muted); }
+    .strategy-stat .s-val   { font-weight: 500; }
+    .strategy-desc { font-size: 12px; color: var(--color-text-muted); margin-top: 8px; }
+
+    .btn-strategy {
+      width: 100%; padding: 10px; margin-top: 12px; background: transparent;
+      color: var(--color-text-muted); border: 1.5px solid var(--color-border); border-radius: 10px;
+      font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .btn-strategy:active { opacity: 0.8; }
+    .btn-strategy.selected { background: var(--color-success-bg); border-color: var(--color-primary); color: var(--color-success); cursor: default; }
+
+    /* envelope "today" box inside card */
+    .sobres-today {
+      text-align: center; padding: 10px; margin: 8px 0;
+      background: var(--color-bg); border-radius: 10px; border: 1px dashed var(--color-border);
+    }
+    .sobres-today .s-day { font-size: 11px; color: var(--color-text-muted); }
+    .sobres-today .s-amt { font-size: 26px; font-weight: 600; color: var(--color-primary); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- PANEL: INICIO -->
+  <div id="panel-dashboard" class="panel active">
+    <div class="summary">
+      <div class="label">Total ahorrado</div>
+      <div class="big-number" id="total-saved">$0.00</div>
+      <div class="sub">de $10,000.00 MXN</div>
+      <div style="margin-top:8px"><span class="badge badge-gray" id="status-badge">Sin depósitos aún</span></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-pct" id="progress-pct">0%</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="progress-labels"><span>5 may 2026</span><span>1 dic 2026</span></div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="label">Faltante</div>
+        <div class="val" id="m-remaining">$10,000.00</div>
+        <div class="sub">para la meta</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Días restantes</div>
+        <div class="val" id="m-days-left">—</div>
+        <div class="sub">hasta el 1 dic</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Debería llevar</div>
+        <div class="val" id="m-should-have">$0.00</div>
+        <div class="sub" id="m-should-sub">según el plan</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Necesito ahorrar</div>
+        <div class="val" id="m-daily-need">$47.62</div>
+        <div class="sub">por día</div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="section-title">Progreso</div>
+      <div class="chart-legend">
+        <div class="chart-legend-item"><div class="legend-dot green"></div><span>Ahorrado</span></div>
+        <div class="chart-legend-item"><div class="legend-dot gray"></div><span>Objetivo</span></div>
+      </div>
+      <div class="chart-wrapper"><canvas id="chart"></canvas></div>
+    </div>
+
+    <div class="projection-card">
+      <div class="label">Proyección a este ritmo</div>
+      <div class="proj-main" id="proj-main">Agrega tu primer depósito</div>
+      <div class="proj-note" id="proj-note"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: AÑADIR -->
+  <div id="panel-add" class="panel">
+    <div class="section-title" style="margin-bottom:20px">Nuevo depósito</div>
+    <div class="form-group">
+      <label for="inp-amount">Monto (MXN)</label>
+      <input id="inp-amount" type="number" inputmode="decimal" class="amount-input" placeholder="0.00" min="0.01" step="0.01">
+    </div>
+    <div class="form-group">
+      <label for="inp-date">Fecha</label>
+      <input id="inp-date" type="date" min="2026-05-05" max="2026-12-01">
+    </div>
+    <div class="form-group">
+      <label for="inp-note">Nota (opcional)</label>
+      <input id="inp-note" type="text" placeholder="Ej. Quincena, freelance..." maxlength="80">
+    </div>
+    <button class="btn-primary" id="btn-save">Guardar depósito</button>
+    <div class="hint-card">
+      Sugerencia (<span id="hint-strategy-name">Diario fijo</span>): <strong id="daily-hint">$47.62 / día</strong>
+    </div>
+  </div>
+
+  <!-- PANEL: HISTORIAL -->
+  <div id="panel-history" class="panel">
+    <div class="history-header">
+      <span class="h-count" id="hist-count">0 depósitos</span>
+      <span class="h-total" id="hist-total">$0.00</span>
+    </div>
+    <ul class="history-list" id="history-list"></ul>
+    <div id="history-empty" class="empty-state" style="display:none">No hay depósitos todavía.<br>Ve a Añadir para empezar.</div>
+    <button class="btn-danger" id="btn-clear-all">Borrar todos los depósitos</button>
+  </div>
+
+  <!-- PANEL: ESTRATEGIAS -->
+  <div id="panel-strategies" class="panel">
+    <div class="section-title">Estrategias de ahorro</div>
+
+    <div class="period-banner">
+      <div class="p-label">Periodo actual</div>
+      <div class="p-name" id="period-name">—</div>
+      <div class="p-next" id="period-next">—</div>
+    </div>
+
+    <p style="font-size:13px;color:var(--color-text-muted);margin-bottom:14px">
+      Todas las estrategias apuntan a la misma meta mensual. Solo cambia cómo distribuyes tus ahorros día a día.
+    </p>
+
+    <!-- Diario fijo -->
+    <div class="strategy-card" id="sc-fixed">
+      <div class="strategy-header">
+        <span class="strategy-title">Diario fijo</span>
+        <span class="badge badge-rec">Recomendado</span>
+      </div>
+      <div class="strategy-stat"><span class="s-label">Por día</span><span class="s-val">$47.62</span></div>
+      <div class="strategy-stat"><span class="s-label">Por semana</span><span class="s-val">$333.34</span></div>
+      <p class="strategy-desc">Simple y predecible. Ideal si tienes ingresos regulares.</p>
+      <button class="btn-strategy" id="btn-fixed" onclick="selectStrategy('fixed')">Elegir esta estrategia</button>
+    </div>
+
+    <!-- Progresivo -->
+    <div class="strategy-card" id="sc-progressive">
+      <div class="strategy-header">
+        <span class="strategy-title">Progresivo</span>
+        <span class="badge badge-flex">Flexible</span>
+      </div>
+      <div class="strategy-stat"><span class="s-label">Día 1 del periodo</span><span class="s-val">$10.00</span></div>
+      <div class="strategy-stat"><span class="s-label">Día 30 del periodo</span><span class="s-val">$85.24</span></div>
+      <p class="strategy-desc">Sube ~$2.59 por día. Empieza suave y aumenta gradualmente. Reinicia al inicio de cada periodo.</p>
+      <button class="btn-strategy" id="btn-progressive" onclick="selectStrategy('progressive')">Elegir esta estrategia</button>
+    </div>
+
+    <!-- Semanal -->
+    <div class="strategy-card" id="sc-weekly">
+      <div class="strategy-header">
+        <span class="strategy-title">Semanal</span>
+        <span class="badge badge-sim">Simple</span>
+      </div>
+      <div class="strategy-stat"><span class="s-label">Por semana</span><span class="s-val">$357.14</span></div>
+      <div class="strategy-stat"><span class="s-label">Semanas por periodo</span><span class="s-val">4</span></div>
+      <p class="strategy-desc">Un solo pago semanal. Fácil de sostener si cobras por semana o quincena.</p>
+      <button class="btn-strategy" id="btn-weekly" onclick="selectStrategy('weekly')">Elegir esta estrategia</button>
+    </div>
+
+    <!-- Sobres -->
+    <div class="strategy-card" id="sc-sobres">
+      <div class="strategy-header">
+        <span class="strategy-title">Sobres</span>
+        <span class="badge badge-rand">Sorpresa</span>
+      </div>
+      <div id="sobres-today" class="sobres-today" style="display:none">
+        <div class="s-day" id="sobres-day-lbl">Día 1 de 30 del periodo</div>
+        <div class="s-amt" id="sobres-amt">$0.00</div>
+      </div>
+      <div class="strategy-stat"><span class="s-label">Sobres por periodo</span><span class="s-val">30</span></div>
+      <div class="strategy-stat"><span class="s-label">Montos</span><span class="s-val">variables</span></div>
+      <p class="strategy-desc">30 montos distintos repartidos al azar. Algunos días son fáciles ($8–$20), otros más grandes ($70–$90). La suma siempre cubre la meta del periodo.</p>
+      <button class="btn-strategy" id="btn-sobres" onclick="selectStrategy('sobres')">Elegir esta estrategia</button>
+    </div>
+  </div>
+
+</div><!-- /.app -->
+
+<nav class="tab-bar">
+  <div>
+    <button class="tab-btn active" data-tab="dashboard"><span class="icon">🏠</span>Inicio</button>
+    <button class="tab-btn" data-tab="add"><span class="icon">➕</span>Añadir</button>
+    <button class="tab-btn" data-tab="history"><span class="icon">📋</span>Historial</button>
+    <button class="tab-btn" data-tab="strategies"><span class="icon">💡</span>Estrategias</button>
+  </div>
+</nav>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── Constants ──────────────────────────────────────────────────
+const GOAL         = 10000;
+const START_DATE   = '2026-05-05';
+const END_DATE     = '2026-12-01';
+const TOTAL_DAYS   = 210;
+const PERIOD_DAYS  = 30;
+const DAILY_FIXED  = 47.62;   // GOAL / TOTAL_DAYS ≈ 47.619
+const PERIOD_GOAL  = 1428.57; // GOAL / 7 periods ≈ 1428.571
+const PROG_P_DELTA = 2.5944;  // daily increase for progressive within a period
+const WEEKLY_P_AMT = 357.14;  // PERIOD_GOAL / 4 weeks
+const STORAGE_KEY  = 'savings_tracker_v1';
+const STRATEGY_KEY = 'savings_strategy_v1';
+const STRATEGY_NAMES = { fixed: 'Diario fijo', progressive: 'Progresivo', weekly: 'Semanal', sobres: 'Sobres' };
+
+// ── Helpers ────────────────────────────────────────────────────
+function fmt(n) {
+  return '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtDate(isoStr) {
+  return new Date(isoStr + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function fmtShort(d) {
+  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+}
+function r2(n) { return Math.round(n * 100) / 100; }
+function pad(n) { return String(n).padStart(2, '0'); }
+function isoToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function daysBetween(isoA, isoB) {
+  return Math.round((new Date(isoB + 'T00:00:00') - new Date(isoA + 'T00:00:00')) / 86400000);
+}
+function addDays(isoDate, n) {
+  const d = new Date(isoDate + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Deposit data ───────────────────────────────────────────────
+function loadDeps() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+}
+function saveDeps(deps) { localStorage.setItem(STORAGE_KEY, JSON.stringify(deps)); }
+
+// ── Strategy data ──────────────────────────────────────────────
+function loadStrategies() {
+  try { return JSON.parse(localStorage.getItem(STRATEGY_KEY) || '{}'); } catch { return {}; }
+}
+function saveStrategy(period, strategy) {
+  const s = loadStrategies();
+  s[period] = strategy;
+  localStorage.setItem(STRATEGY_KEY, JSON.stringify(s));
+}
+function getStrategyForPeriod(period) { return loadStrategies()[period] || 'fixed'; }
+
+// Period 1 = days elapsed 0–29, period 2 = 30–59, etc.
+function getCurrentPeriod(daysElapsed) {
+  return Math.min(7, Math.floor(daysElapsed / PERIOD_DAYS) + 1);
+}
+function getPeriodDates(period) {
+  const start  = addDays(START_DATE, (period - 1) * PERIOD_DAYS);
+  const rawEnd = addDays(START_DATE, period * PERIOD_DAYS - 1);
+  const endCap = new Date(END_DATE + 'T00:00:00');
+  return { start, end: rawEnd < endCap ? rawEnd : endCap };
+}
+
+// ── Envelope (sobres) generation — seeded per period ──────────
+function seededRNG(seed) {
+  let s = (seed * 2246822519 + 1) >>> 0;
+  return function() {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+function generateEnvelopes(period) {
+  const rand = seededRNG(period);
+  const raw  = Array.from({length: 30}, () => 0.3 + rand() * 2.7);
+  const rawSum = raw.reduce((a, b) => a + b, 0);
+  const amounts = raw.map(v => r2(v / rawSum * PERIOD_GOAL));
+  // Fix rounding drift in last element
+  const drift = r2(PERIOD_GOAL - r2(amounts.reduce((a, b) => a + b, 0)));
+  if (drift !== 0) amounts[29] = r2(amounts[29] + drift);
+  return amounts;
+}
+function getTodayEnvelope(daysElapsed, period) {
+  return generateEnvelopes(period)[daysElapsed % PERIOD_DAYS];
+}
+
+// ── Today's suggestion by strategy ────────────────────────────
+function getTodayTarget(daysElapsed, strategy, period) {
+  if (strategy === 'fixed')       return DAILY_FIXED;
+  if (strategy === 'weekly')      return r2(WEEKLY_P_AMT / 7);
+  if (strategy === 'progressive') {
+    const dayInPeriod = daysElapsed % PERIOD_DAYS; // 0-indexed, resets each period
+    return r2(10 + dayInPeriod * PROG_P_DELTA);
+  }
+  if (strategy === 'sobres')      return getTodayEnvelope(daysElapsed, period);
+  return DAILY_FIXED;
+}
+
+// ── Stats ──────────────────────────────────────────────────────
+function getStats() {
+  const deps          = loadDeps();
+  const today         = isoToday();
+  const totalSaved    = r2(deps.reduce((s, d) => s + d.amount, 0));
+  const daysElapsed   = Math.max(0, daysBetween(START_DATE, today));
+  const daysRemaining = Math.max(0, daysBetween(today, END_DATE));
+  const currentPeriod   = getCurrentPeriod(daysElapsed);
+  const currentStrategy = getStrategyForPeriod(currentPeriod);
+  // shouldHave is always strategy-independent so mixing periods always adds up
+  const shouldHave    = r2(daysElapsed / TOTAL_DAYS * GOAL);
+  const diff          = r2(totalSaved - shouldHave);
+  const remaining     = r2(GOAL - totalSaved);
+  const pct           = Math.min(100, r2((totalSaved / GOAL) * 100));
+  const dailyNeed     = daysRemaining > 0 ? r2(remaining / daysRemaining) : 0;
+  const todayTarget   = getTodayTarget(daysElapsed, currentStrategy, currentPeriod);
+
+  let projDate = null, projDays = 0;
+  if (totalSaved >= GOAL) {
+    projDate = 'done';
+  } else if (daysElapsed > 0 && totalSaved > 0) {
+    const rate = totalSaved / daysElapsed;
+    projDays = Math.ceil(remaining / rate);
+    const d = new Date(today + 'T00:00:00');
+    d.setDate(d.getDate() + projDays);
+    projDate = d;
+  }
+  return { deps, today, totalSaved, daysElapsed, daysRemaining, currentPeriod, currentStrategy, shouldHave, diff, remaining, pct, dailyNeed, todayTarget, projDate, projDays };
+}
+
+// ── Chart ──────────────────────────────────────────────────────
+let chart = null;
+function renderChart(deps, today) {
+  const dark      = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+  const tickColor = dark ? '#94a3b8' : '#64748b';
+  const labels = [], goalLine = [], savedLine = [];
+
+  for (let w = 0; w <= 30; w++) {
+    labels.push(`S${w}`);
+    const dayOfWeek = w * 7;
+    goalLine.push(r2(Math.min(GOAL, dayOfWeek / TOTAL_DAYS * GOAL)));
+    const weekDate = addDays(START_DATE, dayOfWeek);
+    const weekISO  = weekDate.toISOString().slice(0, 10);
+    if (weekISO <= today) {
+      savedLine.push(r2(deps.filter(d => d.date <= weekISO).reduce((s, d) => s + d.amount, 0)));
+    } else {
+      savedLine.push(null);
+    }
+  }
+
+  if (chart) {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = savedLine;
+    chart.data.datasets[1].data = goalLine;
+    chart.options.scales.x.ticks.color = tickColor;
+    chart.options.scales.y.ticks.color = tickColor;
+    chart.options.scales.x.grid.color  = gridColor;
+    chart.options.scales.y.grid.color  = gridColor;
+    chart.update();
+    return;
+  }
+  const ctx = document.getElementById('chart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [
+      { label: 'Ahorrado', data: savedLine, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.12)', fill: true, tension: 0.3, pointRadius: 2, spanGaps: false },
+      { label: 'Objetivo', data: goalLine,  borderColor: '#94a3b8', borderDash: [5,4], fill: false, tension: 0, pointRadius: 0 }
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 10 } }, grid: { color: gridColor } },
+        y: { min: 0, max: GOAL, ticks: { color: tickColor, font: { size: 10 }, callback: v => '$' + (v/1000).toFixed(0) + 'K' }, grid: { color: gridColor } }
+      }
+    }
+  });
+}
+
+// ── Render Dashboard ────────────────────────────────────────────
+function renderDashboard(s) {
+  document.getElementById('total-saved').textContent    = fmt(s.totalSaved);
+  document.getElementById('progress-pct').textContent  = s.pct.toFixed(1) + '%';
+  document.getElementById('progress-fill').style.width = s.pct + '%';
+
+  const badge = document.getElementById('status-badge');
+  badge.className = 'badge';
+  if (s.deps.length === 0)        { badge.classList.add('badge-gray');      badge.textContent = 'Sin depósitos aún'; }
+  else if (s.totalSaved >= GOAL)  { badge.classList.add('badge-darkgreen'); badge.textContent = '¡Meta alcanzada! 🎉'; }
+  else if (s.diff >= 0)           { badge.classList.add('badge-green');     badge.textContent = 'En buen camino'; }
+  else                            { badge.classList.add('badge-yellow');    badge.textContent = 'Por debajo del objetivo'; }
+
+  document.getElementById('m-remaining').textContent   = fmt(Math.max(0, s.remaining));
+  document.getElementById('m-days-left').textContent   = s.daysRemaining;
+  document.getElementById('m-should-have').textContent = fmt(s.shouldHave);
+  document.getElementById('m-daily-need').textContent  = fmt(s.dailyNeed);
+
+  const subEl = document.getElementById('m-should-sub');
+  subEl.className = 'sub';
+  if (s.deps.length === 0 || Math.abs(s.diff) < 0.01) { subEl.textContent = 'según el plan'; }
+  else if (s.diff < 0) { subEl.textContent = fmt(Math.abs(s.diff)) + ' de rezago'; subEl.classList.add('danger'); }
+  else                 { subEl.textContent = fmt(s.diff) + ' adelantado';           subEl.classList.add('success'); }
+
+  const mainEl = document.getElementById('proj-main');
+  const noteEl = document.getElementById('proj-note');
+  if (s.totalSaved >= GOAL)  { mainEl.textContent = '¡Meta alcanzada!'; noteEl.textContent = ''; }
+  else if (!s.projDate)      { mainEl.textContent = 'Agrega tu primer depósito'; noteEl.textContent = ''; }
+  else {
+    mainEl.textContent = s.projDate.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+    noteEl.textContent = s.projDate <= new Date(END_DATE + 'T00:00:00')
+      ? `${s.projDays} días más — llegarás antes de la meta`
+      : `${s.projDays} días más — llegarás después del 1 dic`;
+  }
+  renderChart(s.deps, s.today);
+}
+
+// ── Render History ──────────────────────────────────────────────
+function renderHistory(s) {
+  document.getElementById('hist-count').textContent = s.deps.length + (s.deps.length === 1 ? ' depósito' : ' depósitos');
+  document.getElementById('hist-total').textContent = fmt(s.totalSaved);
+  const list  = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  if (s.deps.length === 0) { list.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  const sorted = [...s.deps].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  list.innerHTML = sorted.map(d => `
+    <li class="history-item">
+      <div class="left">
+        <div class="amount-big">${fmt(d.amount)}</div>
+        <div class="date-note">${fmtDate(d.date)}${d.note ? ' · ' + escHtml(d.note) : ''}</div>
+      </div>
+      <button class="btn-delete" onclick="deleteDeposit('${d.id}')" title="Eliminar">🗑️</button>
+    </li>`).join('');
+}
+
+// ── Render Strategies ───────────────────────────────────────────
+function renderStrategies(s) {
+  const { start, end } = getPeriodDates(s.currentPeriod);
+  document.getElementById('period-name').textContent =
+    `Periodo ${s.currentPeriod} · ${fmtShort(start)} – ${fmtShort(end)}`;
+
+  const nextStart = addDays(START_DATE, s.currentPeriod * PERIOD_DAYS);
+  document.getElementById('period-next').textContent = nextStart < new Date(END_DATE + 'T00:00:00')
+    ? `Próximo cambio disponible: ${fmtShort(nextStart)} de 2026`
+    : 'Último periodo del reto';
+
+  ['fixed', 'progressive', 'weekly', 'sobres'].forEach(strat => {
+    const card   = document.getElementById(`sc-${strat}`);
+    const btn    = document.getElementById(`btn-${strat}`);
+    const active = strat === s.currentStrategy;
+    card.classList.toggle('active-strategy', active);
+    btn.classList.toggle('selected', active);
+    btn.textContent = active ? '✓ Estrategia activa este periodo' : 'Elegir esta estrategia';
+  });
+
+  // Envelope box: only visible when sobres is the active strategy
+  const sobresBox = document.getElementById('sobres-today');
+  if (s.currentStrategy === 'sobres') {
+    sobresBox.style.display = '';
+    const dayInPeriod = (s.daysElapsed % PERIOD_DAYS) + 1;
+    document.getElementById('sobres-day-lbl').textContent = `Día ${dayInPeriod} de 30 del periodo`;
+    document.getElementById('sobres-amt').textContent     = fmt(getTodayEnvelope(s.daysElapsed, s.currentPeriod));
+  } else {
+    sobresBox.style.display = 'none';
+  }
+}
+
+// ── Update (master render) ──────────────────────────────────────
+function update() {
+  const s = getStats();
+  renderDashboard(s);
+  renderHistory(s);
+  renderStrategies(s);
+
+  document.getElementById('hint-strategy-name').textContent = STRATEGY_NAMES[s.currentStrategy] || 'Diario fijo';
+  let hintText;
+  const dayInPeriod = (s.daysElapsed % PERIOD_DAYS) + 1;
+  if (s.currentStrategy === 'weekly')      hintText = fmt(WEEKLY_P_AMT) + ' / semana';
+  else if (s.currentStrategy === 'progressive') hintText = fmt(s.todayTarget) + ` / hoy (día ${dayInPeriod} del periodo)`;
+  else if (s.currentStrategy === 'sobres') hintText = fmt(s.todayTarget) + ' / hoy (sobre del día)';
+  else                                     hintText = fmt(DAILY_FIXED) + ' / día';
+  document.getElementById('daily-hint').textContent = hintText;
+}
+
+// ── Navigation ─────────────────────────────────────────────────
+function goTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+}
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => goTab(btn.dataset.tab));
+});
+
+// ── Toast ───────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 2600);
+}
+
+// ── Strategy selection ─────────────────────────────────────────
+function selectStrategy(strategy) {
+  const s = getStats();
+  if (strategy === s.currentStrategy) return;
+  saveStrategy(s.currentPeriod, strategy);
+  update();
+  showToast(STRATEGY_NAMES[strategy] + ' activado');
+}
+
+// ── Add deposit ────────────────────────────────────────────────
+function initDateInput() { document.getElementById('inp-date').value = isoToday(); }
+
+function saveDeposit() {
+  const amountRaw = parseFloat(document.getElementById('inp-amount').value);
+  const date      = document.getElementById('inp-date').value;
+  const note      = document.getElementById('inp-note').value.trim();
+  if (!amountRaw || amountRaw <= 0) { showToast('Ingresa un monto válido', 'error'); return; }
+  if (!date)                        { showToast('Selecciona una fecha', 'error');    return; }
+  const amount = r2(amountRaw);
+  const deps   = loadDeps();
+  deps.push({ id: Date.now().toString(), amount, date, note });
+  saveDeps(deps);
+  document.getElementById('inp-amount').value = '';
+  document.getElementById('inp-note').value   = '';
+  showToast(fmt(amount) + ' guardados');
+  update();
+  goTab('dashboard');
+}
+document.getElementById('btn-save').addEventListener('click', saveDeposit);
+document.getElementById('inp-amount').addEventListener('keydown', e => { if (e.key === 'Enter') saveDeposit(); });
+
+// ── Delete / Clear ─────────────────────────────────────────────
+function deleteDeposit(id) { saveDeps(loadDeps().filter(d => d.id !== id)); update(); }
+
+let clearPending = false, clearTimer = null;
+const clearBtn = document.getElementById('btn-clear-all');
+clearBtn.addEventListener('click', () => {
+  if (!clearPending) {
+    clearPending = true;
+    clearBtn.textContent = '¿Confirmar? Clic de nuevo para borrar';
+    clearBtn.style.color = 'var(--color-danger)';
+    clearTimer = setTimeout(() => {
+      clearPending = false;
+      clearBtn.textContent = 'Borrar todos los depósitos';
+      clearBtn.style.color = '';
+    }, 3000);
+  } else {
+    clearTimeout(clearTimer);
+    clearPending = false;
+    clearBtn.textContent = 'Borrar todos los depósitos';
+    clearBtn.style.color = '';
+    saveDeps([]);
+    update();
+    showToast('Todos los depósitos eliminados', 'error');
+  }
+});
+
+// ── Service Worker ─────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+// ── Init ───────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initDateInput();
+  goTab('dashboard');
+  update();
+});
+
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (chart) { chart.destroy(); chart = null; }
+  update();
+});
+</script>
+</body>
+</html>

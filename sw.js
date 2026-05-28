@@ -1,4 +1,4 @@
-const CACHE_NAME = 'savings-v3';
+const CACHE_NAME = 'savings-v4';
 const ASSETS = [
   '/ahorro-tracker/',
   '/ahorro-tracker/index.html',
